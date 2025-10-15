@@ -1,0 +1,42 @@
+---
+- name: "Obtener Información de Proyecto e Instancias en GCP"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  # Variables que AWX nos inyectará. Las definimos aquí para que el playbook sea autocontenido si lo ejecutas localmente.
+  vars:
+    gcp_project: "proyecto1-test1"  # <-- ¡REEMPLAZA ESTO!
+    gcp_cred_file: "/root/archivos1/proyecto1-test1-6d2976cfc104.json" # <-- ¡REEMPLAZA ESTO!
+
+  tasks:
+    - name: "1. Obtener información del proyecto de GCP"
+      google.cloud.gcp_compute_project_info:
+        # El tipo de autenticación. Usaremos el archivo JSON de la cuenta de servicio.
+        auth_kind: serviceaccount
+        # La ruta al archivo JSON que descargaste.
+        service_account_file: "{{ gcp_cred_file }}"
+        # El proyecto sobre el que queremos obtener información.
+        project: "{{ gcp_project }}"
+      # Guardamos el resultado de esta tarea en una variable llamada 'project_info'.
+      register: project_info
+
+    - name: "2. Mostrar la información del proyecto"
+      debug:
+        # Imprimimos en pantalla el contenido de la variable que guardamos.
+        var: project_info
+
+    - name: "3. Obtener información de todas las instancias de Compute Engine"
+      google.cloud.gcp_compute_instance_info:
+        auth_kind: serviceaccount
+        service_account_file: "{{ gcp_cred_file }}"
+        project: "{{ gcp_project }}"
+        # Filtro para obtener todas las instancias de la zona especificada.
+        # Puedes repetir esta tarea para otras zonas o dejarlo en blanco si usas un inventario dinámico.
+        zone: "us-central1-a" # <-- Cambia esto a tu zona preferida
+      # Guardamos el resultado en una variable llamada 'instance_info'.
+      register: instance_info
+
+    - name: "4. Mostrar la información de las instancias"
+      debug:
+        var: instance_info
